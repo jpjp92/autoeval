@@ -292,8 +292,10 @@ export function V2DetailSection({ qa }: { qa: QAPreviewItem }) {
       </div>
     );
   }
-  const checks = Object.entries(qa.language_checks ?? {});
-  const policy = qa.language_policy ? LANGUAGE_POLICY_LABEL[qa.language_policy] : null;
+  // 한→한은 기본값이라 숨긴다. 언어 검사는 실패한 항목이 있을 때만 보인다
+  const allChecks = Object.entries(qa.language_checks ?? {});
+  const checks = allChecks.some(([, ok]) => !ok) ? allChecks : [];
+  const policy = qa.language_policy && qa.language_policy !== 'korean_native' ? LANGUAGE_POLICY_LABEL[qa.language_policy] : null;
   const reasons = qa.dimension_reasons ?? {};
   const hasReasons = Object.keys(reasons).length > 0;
   const evidence = qa.evidence ?? [];

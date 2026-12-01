@@ -50,8 +50,10 @@ function evidenceList(ev: NonNullable<QAPreviewItem['evidence']>): string {
 }
 
 function langHTML(qa: QAPreviewItem): string {
-  const checks = Object.entries(qa.language_checks ?? {});
-  const policy = qa.language_policy ? LANGUAGE_POLICY_LABEL[qa.language_policy] ?? qa.language_policy : '';
+  // 한→한은 기본값이라 숨긴다. 언어 검사는 실패한 항목이 있을 때만 보인다 (화면과 같음)
+  const all = Object.entries(qa.language_checks ?? {});
+  const checks = all.some(([, ok]) => !ok) ? all : [];
+  const policy = qa.language_policy && qa.language_policy !== 'korean_native' ? LANGUAGE_POLICY_LABEL[qa.language_policy] ?? qa.language_policy : '';
   if (!policy && !checks.length) return '';
   return `<div class="chips">${policy ? `<span class="chip">${esc(policy)}${qa.source_language_from === 'inferred' ? ' · 원문 언어 판별값' : ''}</span>` : ''}${
     checks.map(([k, ok]) => `<span class="chip ${ok ? 'ok' : 'ng'}">${ok ? '✓' : '✕'} ${esc(LANGUAGE_CHECK_LABEL[k] ?? k)}</span>`).join('')}</div>`;
