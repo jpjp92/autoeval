@@ -31,6 +31,7 @@ from pydantic import BaseModel
 from config.models import DEFAULT_GENERATION_MODEL
 
 from config.supabase_client import get_qa_generation_from_supabase, is_supabase_available
+from generators.preview import count_generated_qa
 from generators.job_manager import JobStatus, job_manager
 from generators.worker import run_qa_generation
 
@@ -205,11 +206,11 @@ def setup_generation_routes(app: FastAPI):
             if not data:
                 return {"success": False, "error": "Generation data not found"}
 
+            chunks = data.get("qa_list") or []
+            total = count_generated_qa(chunks)
             preview = []
-            total = 0
-            for chunk in data.get("qa_list") or []:
+            for chunk in chunks:
                 chunk_qa_list = chunk.get("qa_list") or []
-                total += len(chunk_qa_list)
                 for qa in chunk_qa_list:
                     if len(preview) >= limit:
                         break
