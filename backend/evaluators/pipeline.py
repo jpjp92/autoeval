@@ -530,6 +530,7 @@ def run_evaluation(
                             "qa_id":   qa.get("qa_id", f"qa_{result_idx}_{qa_idx}"),
                             "intent":  qa.get("intent", ""),
                             "docId":   result.get("docId", ""),
+                            "source_language": result.get("source_language"),
                         })
 
                 logger.info(f"[{job_id}] QA loaded from Supabase: {len(qa_list)} (generation_id={generation_id})")

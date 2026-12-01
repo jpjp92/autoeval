@@ -428,6 +428,31 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
         icon={<Settings className="w-4 h-4" />}
         status={step1Status} isLast={false}
       >
+        {settingsConfirmed ? (
+          /* 설정 완료 후 — 요약만 표시, '변경'으로 다시 펼친다 */
+          <div className="flex items-start gap-3">
+            <dl className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-xs">
+              {[
+                { k: "생성 모델", v: GENERATION_MODELS.find(o => o.value === formValues.model)?.label ?? formValues.model },
+                { k: "평가 모델", v: formValues.autoEvaluate ? (EVALUATOR_MODELS.find(o => o.value === formValues.evaluatorModel)?.label ?? formValues.evaluatorModel) : "자동 평가 끔" },
+                { k: "청크 샘플 수", v: `${formValues.samples}개` },
+                { k: "카테고리", v: [selectedH1, selectedH2, selectedH3].filter(Boolean).join(" › ") || "전체" },
+              ].map(({ k, v }) => (
+                <div key={k} className="min-w-0">
+                  <dt className="text-[11px] text-slate-400 dark:text-slate-500">{k}</dt>
+                  <dd className="font-semibold text-slate-700 dark:text-slate-200 truncate" title={v}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <button
+              onClick={() => setSettingsConfirmed(false)}
+              disabled={isGenerating || phase === "evaluating"}
+              className="min-h-11 px-1 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 underline underline-offset-2 disabled:opacity-50 flex-shrink-0"
+            >
+              변경
+            </button>
+          </div>
+        ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {/* 생성 모델 */}
@@ -606,15 +631,6 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
           </div>
 
           <div className="pt-4 border-t border-slate-100 dark:border-white/8 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
-            {settingsConfirmed && (
-              <button
-                onClick={() => setSettingsConfirmed(false)}
-                disabled={isGenerating}
-                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 underline underline-offset-2 disabled:opacity-50"
-              >
-                설정 변경
-              </button>
-            )}
             <button
               onClick={() => setSettingsConfirmed(true)}
               disabled={isGenerating || settingsConfirmed}
@@ -628,6 +644,7 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
             </button>
           </div>
         </div>
+        )}
       </StepCard>
 
       {/* ── Step 2: QA 생성 ──────────────────────────────────────────────── */}

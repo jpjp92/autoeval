@@ -222,48 +222,48 @@ export function DataStandardizationPanel({ setActiveTab, onUploadComplete, onTag
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Dropzone */}
+            <input
+              type="file" id="file-upload" className="hidden"
+              accept=".pdf,.docx,.doc,.txt,.md,.xlsx,.xlsm,.csv"
+              onChange={handleFileChange}
+            />
+            {file ? (
+              /* 파일 선택 후 — Dropzone 대신 한 줄 카드 */
+              <div className="flex items-center gap-3 px-3 py-2.5 sm:px-4 sm:py-3 bg-indigo-50/40 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-xl">
+                <div className="w-9 h-9 bg-indigo-100 dark:bg-indigo-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 truncate" title={file.name}>{file.name}</p>
+                  <p className="text-xs text-indigo-400 mt-0.5">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                </div>
+                {!isUploading && (
+                  <button
+                    onClick={() => setFile(null)}
+                    className="min-h-11 px-2 text-xs text-red-400 hover:text-red-600 hover:underline flex-shrink-0"
+                  >제거</button>
+                )}
+              </div>
+            ) : (
             <div
               className={cn(
                 "border-2 border-dashed rounded-xl p-5 sm:p-8 flex flex-col items-center justify-center cursor-pointer transition-all",
                 isDragging
                   ? "border-indigo-500 bg-indigo-50/80 dark:bg-indigo-500/20 shadow-[inset_0_0_20px_rgba(99,102,241,0.1)] scale-[1.01]"
-                  : file
-                    ? "border-indigo-400 bg-indigo-50/40 dark:bg-indigo-500/10"
-                    : "border-slate-200 dark:border-white/10 hover:border-indigo-300 hover:bg-indigo-50/20 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
+                  : "border-slate-200 dark:border-white/10 hover:border-indigo-300 hover:bg-indigo-50/20 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5"
               )}
               onClick={() => document.getElementById("file-upload")?.click()}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-              <input
-                type="file" id="file-upload" className="hidden"
-                accept=".pdf,.docx,.doc,.txt,.md,.xlsx,.xlsm,.csv"
-                onChange={handleFileChange}
-              />
-              {file ? (
-                <>
-                  <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center mb-3">
-                    <FileText className="w-5 h-5 text-indigo-600" />
-                  </div>
-                  <p className="max-w-full text-center text-sm font-semibold text-indigo-700 [overflow-wrap:anywhere]">{file.name}</p>
-                  <p className="text-xs text-indigo-400 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                  <button
-                    onClick={e => { e.stopPropagation(); setFile(null); }}
-                    className="mt-3 text-xs text-red-400 hover:text-red-600 hover:underline"
-                  >파일 제거</button>
-                </>
-              ) : (
-                <>
-                  <div className="w-10 h-10 bg-slate-100 dark:bg-white/10 rounded-xl flex items-center justify-center mb-3">
-                    <Upload className="w-5 h-5 text-slate-400 dark:text-slate-500" />
-                  </div>
-                  <p className="text-center text-sm font-medium text-slate-600 dark:text-slate-300">클릭하여 파일 선택 또는 드래그 앤 드롭</p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">PDF, DOCX, XLSX, CSV · 최대 100MB</p>
-                </>
-              )}
+              <div className="w-10 h-10 bg-slate-100 dark:bg-white/10 rounded-xl flex items-center justify-center mb-3">
+                <Upload className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+              </div>
+              <p className="text-center text-sm font-medium text-slate-600 dark:text-slate-300">클릭하여 파일 선택 또는 드래그 앤 드롭</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">PDF, DOCX, XLSX, CSV · 최대 100MB</p>
             </div>
+            )}
 
             {/* Error message */}
             {uploadMessage?.type === "error" && (

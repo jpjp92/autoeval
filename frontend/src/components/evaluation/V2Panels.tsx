@@ -292,8 +292,10 @@ export function V2DetailSection({ qa }: { qa: QAPreviewItem }) {
       </div>
     );
   }
-  const checks = Object.entries(qa.language_checks ?? {});
-  const policy = qa.language_policy ? LANGUAGE_POLICY_LABEL[qa.language_policy] : null;
+  // 한→한은 기본값이라 숨긴다. 언어 검사는 실패한 항목이 있을 때만 보인다
+  const allChecks = Object.entries(qa.language_checks ?? {});
+  const checks = allChecks.some(([, ok]) => !ok) ? allChecks : [];
+  const policy = qa.language_policy && qa.language_policy !== 'korean_native' ? LANGUAGE_POLICY_LABEL[qa.language_policy] : null;
   const reasons = qa.dimension_reasons ?? {};
   const hasReasons = Object.keys(reasons).length > 0;
   const evidence = qa.evidence ?? [];
@@ -336,7 +338,7 @@ export function V2DetailSection({ qa }: { qa: QAPreviewItem }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {policy && (
               <span className="px-2 py-0.5 rounded-full border text-[10px] font-semibold bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300">
-                {policy}{qa.source_language_from === 'inferred' && <span className="font-normal text-slate-400"> · 원문 언어 판별값</span>}
+                {policy}{(qa.source_language_from === 'inferred' || qa.source_language_from === 'document') && <span className="font-normal text-slate-400"> · 원문 언어 판별값</span>}
               </span>
             )}
             {checks.map(([k, ok]) => (
