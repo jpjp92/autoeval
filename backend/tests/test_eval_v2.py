@@ -13,7 +13,7 @@ from backend.exceptions import APIQuotaExceededError
 from backend.evaluators import qa_judge
 from backend.evaluators.data_validation import find_duplicate_questions, validate_dataset
 from backend.evaluators.pipeline import _quality_worker, _rag_worker, build_export_detail
-from backend.evaluators.pipeline_v2 import build_v2_report, resolve_languages, run_v2_pipeline
+from backend.evaluators.pipeline_v2 import build_v2_report, document_source_language, resolve_languages, run_v2_pipeline
 from backend.evaluators.qa_judge import (
     JudgeParseError, QAJudge, aggregate, build_judge_prompt, parse_judge_response,
     resolve_language_policy, score_qa,
@@ -221,6 +221,23 @@ class LanguagePolicyTests(unittest.TestCase):
         r = resolve_languages({"q": "How much?", "a": "15 points", "context": CTX, "source_language": "en"})
         self.assertEqual((r["source_language"], r["qa_language"]), ("en", "en"))
         self.assertEqual((r["source_language_from"], r["qa_language_from"]), ("metadata", "inferred"))
+
+
+    def test_short_english_chunk_uses_document_language(self):
+        # 200자 미만 영문 청크는 단독 판별 시 ko로 떨어진다 — 문서 단위 판별값을 써야 한다
+        long_en = "Accuracy increased by 15 percentage points on the benchmark. " * 6
+        short_en = {"q": "결과는?", "a": "70%", "context": "Table 2: Win rate 70% (Llama 3.1-8B)."}
+        doc = document_source_language([{"context": long_en}, short_en])
+        self.assertEqual(doc, "en")
+        r = resolve_languages(short_en, qa_language="ko", doc_language=doc)
+        self.assertEqual((r["source_language"], r["source_language_from"]), ("en", "document"))
+
+    def test_metadata_wins_over_document_language(self):
+        r = resolve_languages({"q": "q", "a": "a", "context": "짧음", "source_language": "ko"}, doc_language="en")
+        self.assertEqual((r["source_language"], r["source_language_from"]), ("ko", "metadata"))
+
+    def test_document_language_none_when_too_short(self):
+        self.assertIsNone(document_source_language([{"context": "short"}]))
 
 
 class PipelineV2Tests(unittest.TestCase):
