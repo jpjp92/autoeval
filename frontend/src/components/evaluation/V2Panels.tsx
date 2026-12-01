@@ -338,7 +338,7 @@ export function V2DetailSection({ qa }: { qa: QAPreviewItem }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {policy && (
               <span className="px-2 py-0.5 rounded-full border text-[10px] font-semibold bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300">
-                {policy}{qa.source_language_from === 'inferred' && <span className="font-normal text-slate-400"> · 원문 언어 판별값</span>}
+                {policy}{(qa.source_language_from === 'inferred' || qa.source_language_from === 'document') && <span className="font-normal text-slate-400"> · 원문 언어 판별값</span>}
               </span>
             )}
             {checks.map(([k, ok]) => (

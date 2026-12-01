@@ -55,7 +55,7 @@ function langHTML(qa: QAPreviewItem): string {
   const checks = all.some(([, ok]) => !ok) ? all : [];
   const policy = qa.language_policy && qa.language_policy !== 'korean_native' ? LANGUAGE_POLICY_LABEL[qa.language_policy] ?? qa.language_policy : '';
   if (!policy && !checks.length) return '';
-  return `<div class="chips">${policy ? `<span class="chip">${esc(policy)}${qa.source_language_from === 'inferred' ? ' · 원문 언어 판별값' : ''}</span>` : ''}${
+  return `<div class="chips">${policy ? `<span class="chip">${esc(policy)}${(qa.source_language_from === 'inferred' || qa.source_language_from === 'document') ? ' · 원문 언어 판별값' : ''}</span>` : ''}${
     checks.map(([k, ok]) => `<span class="chip ${ok ? 'ok' : 'ng'}">${ok ? '✓' : '✕'} ${esc(LANGUAGE_CHECK_LABEL[k] ?? k)}</span>`).join('')}</div>`;
 }
 

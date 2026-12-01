@@ -43,7 +43,7 @@ export interface QAPreviewItem {
   language_policy?:   string | null;
   source_language?:   string | null;
   qa_language?:       string | null;
-  source_language_from?: 'metadata' | 'inferred' | null;
+  source_language_from?: 'metadata' | 'inferred' | 'document' | null;
   reason?:            string;
   dimension_reasons?: Partial<Record<'groundedness' | 'correctness' | 'completeness' | 'question_quality', string>>;  // judge v2.2부터
   evaluation_error?:  string | null;
