@@ -1,13 +1,12 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import type { QAPreviewItem } from '@/src/types/evaluation';
-import { INTENT_KR, INTENT_COLORS, STATUS_CONFIG, FAILURE_CONFIG } from '@/src/types/evaluation';
-import { getScoreColor, getQAStatus, SCORE_THRESHOLDS } from '@/src/lib/evalScoreUtils';
+import { INTENT_KR, INTENT_COLORS, FAILURE_CONFIG } from '@/src/types/evaluation';
+import { getScoreColor, getStatusBadge, SCORE_THRESHOLDS } from '@/src/lib/evalScoreUtils';
 import { V2DetailSection, V2Badge } from '@/src/components/evaluation/V2Panels';
 
 export function QADetailView({ qa, onBack }: { qa: QAPreviewItem; onBack: () => void }) {
-  const status = getQAStatus(qa);
-  const cfg    = STATUS_CONFIG[status];
+  const cfg    = getStatusBadge(qa);
   const isV2   = qa.eval_version === 'v2';
   const needsImprovement = isV2 && qa.pass === true && !!qa.primary_failure;
 
@@ -108,6 +107,9 @@ export function QADetailView({ qa, onBack }: { qa: QAPreviewItem; onBack: () => 
         </div>
       )}
 
+      {/* v2: 진단 먼저 — 지표별 평가·근거를 질문·답변보다 위에 둔다 */}
+      {isV2 && <V2DetailSection qa={qa} />}
+
       {/* Q / A / Context */}
       <div className="space-y-3">
         {/* 질문 */}
@@ -138,21 +140,21 @@ export function QADetailView({ qa, onBack }: { qa: QAPreviewItem; onBack: () => 
           </div>
         )}
 
-        {/* 컨텍스트 */}
+        {/* 컨텍스트 — 길어서 기본으로 접는다 */}
         {qa.context && (
-          <div className="bg-teal-50/50 dark:bg-teal-950/20 rounded-xl border border-teal-100 dark:border-teal-500/20 overflow-hidden relative">
+          <details className="group bg-teal-50/50 dark:bg-teal-950/20 rounded-xl border border-teal-100 dark:border-teal-500/20 overflow-hidden relative">
             <div className="absolute left-0 top-0 bottom-0 w-1 bg-teal-500/50" />
-            <div className="px-4 py-1.5 bg-teal-50/50 dark:bg-teal-950/30 border-b border-teal-100 dark:border-teal-500/10">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-teal-500 dark:text-teal-400">컨텍스트</p>
+            <summary className="list-none cursor-pointer select-none flex items-center justify-between px-4 py-2.5 min-h-11 bg-teal-50/50 dark:bg-teal-950/30">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-teal-500 dark:text-teal-400">원문 컨텍스트</span>
+              <ChevronDown className="w-4 h-4 text-teal-500 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="p-4 border-t border-teal-100 dark:border-teal-500/10">
+              <p className="text-sm text-slate-600 dark:text-teal-100/80 leading-relaxed [overflow-wrap:anywhere]">{qa.context}</p>
             </div>
-            <div className="p-4">
-              <p className="text-sm text-slate-600 dark:text-teal-100/80 leading-relaxed">{qa.context}</p>
-            </div>
-          </div>
+          </details>
         )}
       </div>
 
-      {isV2 && <V2DetailSection qa={qa} />}
 
       {/* 품질 평가 — RAG Triad + Quality 통합 섹션 (v1) */}
       {!isV2 && (qa.rag_avg != null || qa.quality_avg != null || allDimensions.length > 0) && (

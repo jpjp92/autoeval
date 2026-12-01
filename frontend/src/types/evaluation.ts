@@ -200,6 +200,19 @@ export const STATUS_CONFIG: Record<QAStatus, { label: string; className: string;
   fail:    { label: '실패', className: 'bg-rose-50 text-rose-700 border-rose-200',          dotColor: 'bg-rose-500'   },
 };
 
+/** v2 판정 라벨 — 화면·HTML 공통. 백엔드 v2_status를 그대로 보여준다 */
+export const V2_STATUS_CONFIG: Record<string, { label: string; className: string }> = {
+  pass:      { label: '통과',          className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  fail:      { label: '불통과',        className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  hard_fail: { label: '근거·수치 오류', className: 'bg-rose-50 text-rose-700 border-rose-200' },
+  error:     { label: '평가 실패',     className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  skipped:   { label: '제외(구문)',    className: 'bg-slate-100 text-slate-600 border-slate-200' },
+  missing:   { label: '결과 없음',     className: 'bg-slate-100 text-slate-500 border-slate-200' },
+};
+
+/** v2 결과에서 상태 필터(success/fail/hold) 버튼 라벨 */
+export const V2_FILTER_LABEL: Record<QAStatus, string> = { success: '통과', fail: '불통과·오류', hold: '평가 제외' };
+
 export const FAILURE_CONFIG: Record<string, { label: string; className: string }> = {
   hallucination:      { label: '환각오류',   className: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-200 dark:border-rose-500/20' },
   faithfulness_error: { label: '근거오류',   className: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-500/20' },

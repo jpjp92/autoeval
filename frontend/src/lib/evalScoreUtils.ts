@@ -1,4 +1,5 @@
 import type { QAPreviewItem, QAStatus } from '@/src/types/evaluation';
+import { STATUS_CONFIG, V2_STATUS_CONFIG } from '@/src/types/evaluation';
 
 export const SCORE_THRESHOLDS = { high: 0.85, mid: 0.7 } as const;
 
@@ -31,4 +32,10 @@ export function getQAStatus(qa: Partial<QAPreviewItem>): QAStatus {
   if (qFail || rFail) return 'hold';
 
   return 'success';
+}
+
+/** 판정 배지: v2는 백엔드 판정(통과·불통과·근거·수치 오류…), v1은 성공·보류·실패 */
+export function getStatusBadge(qa: Partial<QAPreviewItem>): { label: string; className: string } {
+  if (qa?.eval_version === 'v2') return V2_STATUS_CONFIG[qa.v2_status ?? 'missing'] ?? V2_STATUS_CONFIG.missing;
+  return STATUS_CONFIG[getQAStatus(qa)];
 }

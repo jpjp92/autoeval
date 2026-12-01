@@ -1,6 +1,6 @@
 import {
   Download, AlertCircle, FileText, Activity, Target, Zap,
-  Code2, ChevronDown, Clock, Loader2, LayoutGrid,
+  Code2, ChevronDown, Clock, Loader2, LayoutGrid, Scale,
   ChevronLeft, ChevronRight, Bot,
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
@@ -10,8 +10,8 @@ import { exportToCSV, exportToHTML, exportToJSON, exportToZip } from '@/src/lib/
 import { getEvalExport, getEvalExportById } from '@/src/lib/api';
 import type { EvalExportResponse } from '@/src/lib/api';
 import type { QAStatus } from '@/src/types/evaluation';
-import { INTENT_KR, INTENT_COLORS, STATUS_CONFIG, FAILURE_CONFIG, QA_PAGE_SIZE, LANGUAGE_POLICY_LABEL } from '@/src/types/evaluation';
-import { SCORE_THRESHOLDS, getQAStatus } from '@/src/lib/evalScoreUtils';
+import { INTENT_KR, INTENT_COLORS, STATUS_CONFIG, FAILURE_CONFIG, QA_PAGE_SIZE, LANGUAGE_POLICY_LABEL, V2_FILTER_LABEL } from '@/src/types/evaluation';
+import { SCORE_THRESHOLDS, getQAStatus, getStatusBadge } from '@/src/lib/evalScoreUtils';
 import { formatKST, buildChartData } from '@/src/lib/evalChartUtils';
 import type { SummaryStat } from '@/src/lib/evalChartUtils';
 import { ChartInfoTooltip } from '@/src/components/evaluation/shared';
@@ -100,6 +100,7 @@ export function QAEvaluationDashboard({
     return stat;
   });
 
+  const evaluatorModel: string | undefined = activeReport?.metadata?.evaluator_model || activeItem?.metadata?.evaluator_model || undefined;
   const getGenerationModel = () => {
     const fromMeta = activeReport?.metadata?.generation_model || activeItem?.metadata?.generation_model;
     if (fromMeta) return fromMeta;
@@ -133,6 +134,10 @@ export function QAEvaluationDashboard({
       timestamp:  activeReport?.timestamp ?? activeItem?.created_at ?? new Date().toISOString(),
       eval_version:  v2 ? 'v2' : 'v1',
       judge_version: activeReport?.metadata?.judge_version || activeItem?.metadata?.judge_version,
+      hierarchy: (() => {
+        const m = (activeReport?.metadata ?? activeItem?.metadata) as Record<string, string | undefined> | undefined;
+        return m ? [m.hierarchy_h1, m.hierarchy_h2, m.hierarchy_h3].filter(Boolean).join(' › ') || undefined : undefined;
+      })(),
     },
   } : null;
 
@@ -279,8 +284,14 @@ export function QAEvaluationDashboard({
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1 bg-white/60 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-full backdrop-blur-sm text-[11px] lg:text-[12px] font-medium text-slate-600 dark:text-slate-400 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300 dark:hover:border-white/20 cursor-default">
                 <Bot className="w-3.5 h-3.5 text-indigo-500" />
-                <span title={getGenerationModel()}>Model: <span className="font-semibold text-slate-800 dark:text-slate-200">{modelLabel(getGenerationModel())}</span></span>
+                <span title={getGenerationModel()}>{evaluatorModel ? '생성' : 'Model'}: <span className="font-semibold text-slate-800 dark:text-slate-200">{modelLabel(getGenerationModel())}</span></span>
               </div>
+              {evaluatorModel && (
+                <div className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1 bg-white/60 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-full backdrop-blur-sm text-[11px] lg:text-[12px] font-medium text-slate-600 dark:text-slate-400 shadow-sm cursor-default">
+                  <Scale className="w-3.5 h-3.5 text-violet-500" />
+                  <span title={evaluatorModel}>평가: <span className="font-semibold text-slate-800 dark:text-slate-200">{modelLabel(evaluatorModel)}</span></span>
+                </div>
+              )}
               {(activeReport?.metadata.source_doc || activeItem?.metadata?.source_doc) && (
                 <div
                   title={activeReport?.metadata.source_doc || activeItem?.metadata?.source_doc}
@@ -566,7 +577,7 @@ export function QAEvaluationDashboard({
                     )}
                   >
                     <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_CONFIG[s].dotColor)} />
-                    {STATUS_CONFIG[s].label}
+                    {v2 ? V2_FILTER_LABEL[s] : STATUS_CONFIG[s].label}
                   </button>
                 );
               })}
@@ -595,7 +606,7 @@ export function QAEvaluationDashboard({
                   </li>
                 ))
               ) : pagedQA.map((row) => {
-                const cfg = STATUS_CONFIG[getQAStatus(row)];
+                const cfg = getStatusBadge(row);
                 const failure = row.primary_failure ? FAILURE_CONFIG[row.primary_failure] : undefined;
                 return (
                   <li key={row.qa_index}>
@@ -659,8 +670,8 @@ export function QAEvaluationDashboard({
                       { col: 'a',       label: '답변',      cls: ''      },
                       { col: 'quality', label: v2 ? 'QA 점수' : '품질 점수',  cls: 'w-24'  },
                       { col: 'triad',   label: 'Triad 점수', cls: 'w-24' },
-                      { col: 'status',  label: '상태',      cls: 'w-16'  },
-                      { col: 'failure', label: '실패유형',   cls: 'w-24'  },
+                      { col: 'status',  label: v2 ? '판정' : '상태', cls: v2 ? 'w-24' : 'w-16' },
+                      { col: 'failure', label: v2 ? '사유' : '실패유형', cls: 'w-24'  },
                     ] as { col: string; label: string; cls: string }[]).filter(c => !(v2 && c.col === 'triad')).map(({ col, label, cls }) => (
                       <th
                         key={col}
@@ -692,8 +703,7 @@ export function QAEvaluationDashboard({
                       </tr>
                     ))
                   ) : pagedQA.map((row) => {
-                    const st = getQAStatus(row);
-                    const cfg = STATUS_CONFIG[st];
+                    const cfg = getStatusBadge(row);
                     return (
                       <tr
                         key={row.qa_index}

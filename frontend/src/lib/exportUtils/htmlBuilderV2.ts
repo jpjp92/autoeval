@@ -4,7 +4,7 @@ import { formatKST } from '@/src/lib/evalChartUtils';
 import type { QAPreviewItem } from '@/src/types/evaluation';
 import {
   FAILURE_CONFIG, INTENT_KR, INTENT_COLORS, LANGUAGE_POLICY_LABEL, LANGUAGE_CHECK_LABEL, V2_DIMENSIONS,
-  VALIDATION_WARNING_LABEL, GRADE_WITHHELD_LABEL, QA_PAGE_SIZE, VERDICT_LABEL,
+  VALIDATION_WARNING_LABEL, GRADE_WITHHELD_LABEL, QA_PAGE_SIZE, VERDICT_LABEL, V2_STATUS_CONFIG,
 } from '@/src/types/evaluation';
 import type { EvaluationData } from './types';
 import { svgTreemap } from './htmlBuilder';
@@ -15,9 +15,8 @@ function esc(v: unknown): string {
 const fl = (k: string) => FAILURE_CONFIG[k]?.label ?? k;
 const num = (v: number | null | undefined, d = 3) => (v == null ? '-' : v.toFixed(d));
 
-const STATUS_LABEL: Record<string, string> = {
-  pass: '통과', fail: '불통과', hard_fail: '근거·수치 오류', error: '평가 실패', skipped: '제외(구문)', missing: '결과 없음',
-};
+// 판정 라벨은 화면과 같은 V2_STATUS_CONFIG를 쓴다
+const STATUS_LABEL: Record<string, string> = Object.fromEntries(Object.entries(V2_STATUS_CONFIG).map(([k, v]) => [k, v.label]));
 
 function scoreClass(v: number | null | undefined, threshold = 0.7): string {
   if (v == null) return 'muted';
@@ -31,7 +30,7 @@ function dimsHTML(qa: QAPreviewItem): string {
   return `<div class="dims${has ? ' with-reasons' : ''}">${V2_DIMENSIONS.map(d => {
     const v = qa[d.key] as number | undefined;
     const why = reasons[d.key];
-    return `<div class="dim ${v != null && v < d.threshold ? 'low' : ''}"><div class="dim-h"><span>${d.label}</span><b class="${scoreClass(v, d.threshold)}">${num(v, 2)}</b></div>${why ? `<p class="dim-r">${esc(why)}</p>` : ''}</div>`;
+    return `<div class="dim ${v != null && v < d.threshold ? (d.gate ? 'low' : 'warn') : ''}"><div class="dim-h"><span>${d.label}</span><b class="${scoreClass(v, d.threshold)}">${num(v, 2)}</b></div>${why ? `<p class="dim-r">${esc(why)}</p>` : ''}</div>`;
   }).join('')}</div>`;
 }
 
@@ -58,8 +57,10 @@ function langHTML(qa: QAPreviewItem): string {
     checks.map(([k, ok]) => `<span class="chip ${ok ? 'ok' : 'ng'}">${ok ? '✓' : '✕'} ${esc(LANGUAGE_CHECK_LABEL[k] ?? k)}</span>`).join('')}</div>`;
 }
 
+// 통과했는데 진단이 있으면 '개선 필요'(주의 색) — 화면의 판정·진단 분리와 같다
 function failureChips(qa: QAPreviewItem): string {
-  return failureKeys(qa).map(k => `<span class="chip ng">${esc(fl(k))}</span>`).join('');
+  const cls = qa.v2_status === 'pass' ? 'warnc' : 'ng';
+  return failureKeys(qa).map(k => `<span class="chip ${cls}">${esc(fl(k))}</span>`).join('');
 }
 
 function failureKeys(qa: QAPreviewItem): string[] {
@@ -69,19 +70,23 @@ function failureKeys(qa: QAPreviewItem): string[] {
   return keys;
 }
 
-// Evaluation 화면 QADetailView와 같은 구성: 목록으로·이전/다음 → 번호·판정·점수 → Q/A → 사유 → 지표 → 근거 → 언어
+// Evaluation 화면 QADetailView와 같은 구성(진단 순서): 목록으로·이전/다음 → 번호·판정·점수 → 개선 필요 → 지표 → 종합 → 언어 → 근거 → Q/A → 원문(접힘)
 function qaDetail(qa: QAPreviewItem, pos: number): string {
+  const judged = qa.v2_status === 'pass' || qa.v2_status === 'fail' || qa.v2_status === 'hard_fail';
+  const improve = qa.v2_status === 'pass' && failureKeys(qa).length > 0;
   return `<article class="qa-detail" id="qd-${pos}" hidden>
     <div class="detail-nav"><button type="button" class="detail-back" data-back>← 목록으로</button>
       <span class="pg-nav"><button type="button" class="pg-btn" data-step="-1" aria-label="이전 QA">&#8592;</button><button type="button" class="pg-btn" data-step="1" aria-label="다음 QA">&#8594;</button></span></div>
     <header><span class="id">#${qa.qa_index + 1}</span><span class="status s-${esc(qa.v2_status)}">${STATUS_LABEL[qa.v2_status ?? ''] ?? '-'}</span>
       <span class="score ${scoreClass(qa.qa_score)}">QA 점수 ${num(qa.qa_score)}</span>${failureChips(qa)}</header>
+    ${improve ? `<p class="improve"><b>개선 필요 · 통과</b> 종합 점수로 통과했지만 아래 진단 항목을 확인하세요.</p>` : ''}
+    ${judged ? dimsHTML(qa) : `<p class="reason">${qa.v2_status === 'skipped' ? '구문 검증에서 제외되어 품질 평가를 하지 않았습니다.' : '평가 모델 응답을 받지 못해 점수를 매기지 않았습니다.'}</p>`}
+    ${qa.reason || qa.failure_reason ? `<p class="reason"><b>종합 · </b>${esc(qa.reason || qa.failure_reason)}</p>` : ''}
+    ${langHTML(qa)}
+    ${evidenceHTML(qa)}
     <p class="q"><b>Q.</b> ${esc(qa.q)}</p>
     <p class="a"><b>A.</b> ${esc(qa.a)}</p>
-    ${qa.v2_status === 'pass' || qa.v2_status === 'fail' || qa.v2_status === 'hard_fail' ? dimsHTML(qa) : ''}
-    ${qa.reason || qa.failure_reason ? `<p class="reason"><b>종합 · </b>${esc(qa.reason || qa.failure_reason)}</p>` : ''}
-    ${evidenceHTML(qa)}
-    ${langHTML(qa)}
+    ${qa.context ? `<details class="ctx"><summary>원문 컨텍스트</summary><p>${esc(qa.context)}</p></details>` : ''}
   </article>`;
 }
 
@@ -200,7 +205,9 @@ h2 .n{font-size:12px;color:var(--muted);font-weight:500}
 .q{font-weight:600;overflow-wrap:anywhere}.a{color:var(--sub);overflow-wrap:anywhere}
 .reason{margin-top:6px;font-size:13px;padding:6px 10px;border-radius:8px;background:var(--soft)}
 .dims{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.dims.with-reasons{grid-template-columns:repeat(2,minmax(0,1fr))}
-.dim{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}.dim.low{border-color:var(--bad)}
+.dim{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}.dim.low{border-color:var(--bad)}.dim.warn{border-color:var(--mid)}
+.improve{margin-top:8px;font-size:13px;padding:6px 10px;border-radius:8px;background:var(--mid-bg);color:var(--mid)}.improve b{margin-right:6px}
+.ctx{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}.ctx summary{cursor:pointer;font-weight:600;color:var(--sub)}.ctx p{margin-top:6px;color:var(--sub);white-space:pre-wrap;overflow-wrap:anywhere}
 .dim-h{display:flex;justify-content:space-between;gap:8px;font-weight:600}.dim-r{margin-top:4px;font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}
 .ev-h{margin-top:10px;font-size:12px;font-weight:700}.ev-h.bad{color:var(--bad)}
 .ev-ok{margin-top:8px;font-size:12px}.ev-ok summary{cursor:pointer;color:var(--sub);font-weight:600}
@@ -273,6 +280,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
     <div><p class="k">QA 생성 모델</p><p class="v">${esc(data.metadata?.qa_model ?? '-')}</p></div>
     <div><p class="k">평가 모델</p><p class="v">${esc(data.metadata?.eval_model ?? '-')}</p></div>
     <div><p class="k">평가 일시</p><p class="v">${esc(timestamp)}</p></div>
+    ${data.metadata?.hierarchy ? `<div><p class="k">카테고리</p><p class="v">${esc(data.metadata.hierarchy)}</p></div>` : ''}
   </div>
   <p class="conclusion">${esc(v2.conclusion)}</p>
 </div>
@@ -322,7 +330,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
       <div class="mtrack"><span class="fill ${cls}" style="width:${((v ?? 0) * 100).toFixed(1)}%"></span><span class="th" style="left:${d.threshold * 100}%"></span></div></div>`;
   }).join('')}
   </div>
-  <p class="muted small">세로선은 지표별 기준값(근거성·정확성 0.6, 완전성 0.7, 질문 품질 0.5)입니다.</p>
+  <p class="muted small">세로선은 지표별 기준값입니다. 근거성·정확성 0.6, 질문 품질 0.5 미만은 불통과이고, 완전성 0.7은 주의 기준입니다(통과 판정은 종합 점수 0.70 이상).</p>
   ${policies.length && !(policies.length === 1 && policies[0][0] === 'korean_native') ? `<div class="divider"></div><p class="label">언어 조합 (원문→QA)</p>
   <div class="chips">${policies.map(([k, p]) => `<span class="chip">${esc(LANGUAGE_POLICY_LABEL[k] ?? k)} ${p.judged}건 · 통과 ${p.pass_rate.toFixed(0)}%</span>`).join('')}</div>` : ''}
 </section>

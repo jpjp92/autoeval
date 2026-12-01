@@ -39,5 +39,7 @@ export interface EvaluationData {
     source?:     string;
     eval_version?: string;
     judge_version?: string;
+    /** 카테고리 경로 (h1 › h2 › h3) */
+    hierarchy?: string;
   };
 }
