@@ -86,3 +86,15 @@ body {
     line-height: 1.5;
   }
 }
+
+/* AnimatedDots — 진행 중 작업 표시 (bounce 대신 opacity fade) */
+@keyframes dot-fade {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+.animate-dot-fade {
+  animation: dot-fade 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-dot-fade { animation: none; opacity: 0.6; }
+}

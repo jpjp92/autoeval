@@ -5,11 +5,12 @@
  * Step 3: QA 평가   (4-Layer 진행 + 지표 + 결과 보기)
  */
 
-import { useState, useEffect, useRef, Fragment, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   Settings, Play, Loader2, ListTree, CheckCircle2, ChevronRight, ChevronDown,
   AlertCircle, X, RefreshCw, Check, BarChart2,
 } from "lucide-react";
+import { LoadingText, MessageWithDots } from "@/src/components/common/AnimatedDots";
 import { cn } from "@/src/lib/utils";
 import { generateQA, getGenStatus, getGenPreview, getEvalStatus, evaluateQA, getHierarchyList, mapErrorToMessage } from "@/src/lib/api";
 import type { HierarchyTree } from "@/src/types/hierarchy";
@@ -156,26 +157,6 @@ const intentColor = (intent: string) => {
   };
   return map[intent?.toLowerCase()] ?? "bg-slate-100 text-slate-500 border-slate-200";
 };
-
-/** statusMessage 내 '...' 을 bounce 애니메이션 dots 로 교체 */
-function renderWithBounceDots(msg: string) {
-  if (!msg.includes('...')) return <>{msg}</>;
-  const parts = msg.split('...');
-  const dots = (
-    <span className="inline-flex items-baseline gap-[1px]">
-      <span className="inline-block animate-bounce" style={{ animationDelay: "0ms" }}>.</span>
-      <span className="inline-block animate-bounce" style={{ animationDelay: "150ms" }}>.</span>
-      <span className="inline-block animate-bounce" style={{ animationDelay: "300ms" }}>.</span>
-    </span>
-  );
-  return (
-    <span className="inline-flex items-baseline flex-wrap gap-0">
-      {parts.map((part, i) => (
-        <Fragment key={i}>{part}{i < parts.length - 1 && dots}</Fragment>
-      ))}
-    </span>
-  );
-}
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTreeData, onGenerationComplete, onEvalComplete, onGoToEvaluation }: QAGenerationPanelProps = {}) {
@@ -564,12 +545,7 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
             {isLoadingHierarchy ? (
               <div className="flex items-center gap-2 text-sm text-slate-400 py-3 justify-center">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span className="inline-flex items-baseline gap-[1px]">
-                  불러오는 중&nbsp;
-                  <span className="inline-block animate-bounce" style={{ animationDelay: "0ms" }}>.</span>
-                  <span className="inline-block animate-bounce" style={{ animationDelay: "150ms" }}>.</span>
-                  <span className="inline-block animate-bounce" style={{ animationDelay: "300ms" }}>.</span>
-                </span>
+                <span>불러오는 중</span>
               </div>
             ) : !hierarchyLoaded ? (
               <div className="px-4 py-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/8 rounded-xl">
@@ -688,7 +664,7 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
                 <div className="flex justify-between gap-3 text-xs text-slate-500">
                   <span>
                     {phase === "generating"
-                      ? (statusMessage ? renderWithBounceDots(statusMessage) : <span className="inline-flex items-baseline gap-[1px]">QA 생성 중&nbsp;<span className="inline-block animate-bounce" style={{ animationDelay: "0ms" }}>.</span><span className="inline-block animate-bounce" style={{ animationDelay: "150ms" }}>.</span><span className="inline-block animate-bounce" style={{ animationDelay: "300ms" }}>.</span></span>)
+                      ? (statusMessage ? <MessageWithDots text={statusMessage} /> : <LoadingText text="QA 생성 중" />)
                       : "생성 완료"}
                   </span>
                   {phase === "generating" && <span className="text-indigo-600 font-semibold">{progress}%</span>}
@@ -740,7 +716,7 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">QA 미리보기</p>
                   <span className="text-xs text-slate-400">
-                    총 <span className="font-semibold text-indigo-600">{qaPreviewTotal}개</span> 생성 · 상위 {qaPreview.length}개 표시
+                    QA <span className="font-semibold text-indigo-600">{qaPreviewTotal}개</span> 생성 완료 · 미리보기 {qaPreview.length}개
                   </span>
                 </div>
                 <div className="space-y-2.5">
@@ -841,7 +817,7 @@ export function QAGenerationPanel({ currentFilename, taggingVersion, taggingTree
             {phase === "evaluating" && (
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs text-slate-500">
-                  <span>{statusMessage ? renderWithBounceDots(statusMessage) : <span className="inline-flex items-baseline gap-[1px]">평가 중&nbsp;<span className="inline-block animate-bounce" style={{ animationDelay: "0ms" }}>.</span><span className="inline-block animate-bounce" style={{ animationDelay: "150ms" }}>.</span><span className="inline-block animate-bounce" style={{ animationDelay: "300ms" }}>.</span></span>}</span>
+                  <span>{statusMessage ? <MessageWithDots text={statusMessage} /> : <LoadingText text="평가 중" />}</span>
                   <span className="text-indigo-600 font-semibold">{progress}%</span>
                 </div>
                 <div className="w-full bg-slate-100 dark:bg-white/10 rounded-full h-1.5 overflow-hidden">

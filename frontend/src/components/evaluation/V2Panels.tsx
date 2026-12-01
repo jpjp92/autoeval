@@ -313,7 +313,9 @@ export function V2DetailSection({ qa }: { qa: QAPreviewItem }) {
             const low = v != null && v < d.threshold;
             return (
               <div key={d.key} className={cn('rounded-lg border px-3 py-2',
-                low ? 'border-rose-200 bg-rose-50/60 dark:border-rose-500/20 dark:bg-rose-950/20' : 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/5')}>
+                !low ? 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/5'
+                  : d.gate ? 'border-rose-200 bg-rose-50/60 dark:border-rose-500/20 dark:bg-rose-950/20'
+                  : 'border-amber-200 bg-amber-50/60 dark:border-amber-500/20 dark:bg-amber-950/20')}>
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">{d.label}</p>
                   <p className={cn('font-mono font-bold text-sm', v != null ? getScoreColor(v) : 'text-slate-400')}>{v != null ? v.toFixed(2) : '-'}</p>
@@ -442,7 +444,7 @@ export function V2QualityPanel({ judge, validation, rows }: { judge: V2JudgeSumm
           );
         })}
       </div>
-      <p className="text-[10px] text-slate-400 dark:text-slate-500">세로선은 지표별 기준값(근거성·정확성 0.6, 완전성 0.7, 질문 품질 0.5)입니다.</p>
+      <p className="text-[10px] text-slate-400 dark:text-slate-500">세로선은 지표별 기준값입니다. 근거성·정확성 0.6, 질문 품질 0.5 미만은 불통과이고, 완전성 0.7은 주의 기준입니다(통과 판정은 종합 점수 0.70 이상).</p>
     </div>
   );
 }
