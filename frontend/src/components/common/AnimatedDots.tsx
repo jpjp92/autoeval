@@ -1,15 +1,15 @@
 import { Fragment } from "react";
 
 /**
- * 진행 중 작업 표시용 말줄임 애니메이션 (opacity fade).
+ * 진행 중 작업 표시용 말줄임 애니메이션 (bounce).
  * 규칙: 진행 중(running)은 AnimatedDots, 짧은 상태 전환·로딩은 Spinner — 같은 작업에 둘을 함께 쓰지 않는다.
  */
 export function AnimatedDots() {
   return (
-    <span className="inline-flex" aria-hidden="true">
-      <span className="animate-dot-fade">.</span>
-      <span className="animate-dot-fade [animation-delay:200ms]">.</span>
-      <span className="animate-dot-fade [animation-delay:400ms]">.</span>
+    <span className="inline-flex items-baseline gap-[2px] ml-1" aria-hidden="true">
+      <span className="inline-block animate-bounce" style={{ animationDelay: "0ms" }}>.</span>
+      <span className="inline-block animate-bounce" style={{ animationDelay: "150ms" }}>.</span>
+      <span className="inline-block animate-bounce" style={{ animationDelay: "300ms" }}>.</span>
     </span>
   );
 }
