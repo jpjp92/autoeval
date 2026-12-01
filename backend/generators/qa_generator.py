@@ -204,6 +204,8 @@ def generate_qa(
         "docId": item.get("docId", ""),
         "hierarchy": item.get("hierarchy", []),
         "text": item.get("text", ""),
+        # 청크 metadata의 원문 언어 — 평가에서 짧은 청크를 한국어로 오판하지 않도록 넘긴다
+        "source_language": (item.get("metadata") or {}).get("source_language"),
         "model": model,
         "provider": provider,
         "lang": lang,

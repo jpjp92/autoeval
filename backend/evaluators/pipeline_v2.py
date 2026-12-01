@@ -23,15 +23,11 @@ def _workers(evaluator_model: str) -> int:
 
 
 try:
-    from backend.ingestion.language import detect_language, hangul_ratio, EN_HANGUL_RATIO_MAX
+    from backend.ingestion.language import detect_language, hangul_ratio, EN_HANGUL_RATIO_MAX, MIN_LETTERS
 except ImportError:
-    from ingestion.language import detect_language, hangul_ratio, EN_HANGUL_RATIO_MAX
+    from ingestion.language import detect_language, hangul_ratio, EN_HANGUL_RATIO_MAX, MIN_LETTERS
 
 QA_MIN_LETTERS = 10   # 질문·답변은 짧아서 문서 판별 기준(200자)을 쓰면 항상 ko가 된다
-
-
-def _detect_source(text: str) -> str:
-    return detect_language([text])["language"]
 
 
 def _detect_qa(text: str) -> str:
@@ -41,15 +37,28 @@ def _detect_qa(text: str) -> str:
     return "ko"
 
 
-def resolve_languages(qa: Dict, qa_language: Optional[str] = None) -> Dict:
+def document_source_language(qa_list: List[Dict]) -> Optional[str]:
+    """평가 세트 전체 컨텍스트로 판별한 원문 언어. 글자 수가 부족하면 None.
+    한 번의 평가는 한 생성 작업(같은 문서)이라 문서 단위 판별값으로 쓴다."""
+    contexts = list(dict.fromkeys(qa.get("context", "") for qa in qa_list if qa.get("context")))
+    r = detect_language(contexts)
+    return r["language"] if r["letters"] >= MIN_LETTERS else None
+
+
+def resolve_languages(qa: Dict, qa_language: Optional[str] = None, doc_language: Optional[str] = None) -> Dict:
     """원문 언어와 QA 언어를 따로 정한다.
-    - source: QA에 source_language가 있으면 그 값(청크 metadata), 없으면 컨텍스트로 판별
+    - source: QA에 source_language가 있으면 그 값(청크 metadata).
+              없으면(이전 생성분) 컨텍스트로 판별하되, 컨텍스트가 짧아 판별할 수 없으면 문서 단위 판별값을 쓴다.
     - qa:     생성 설정 lang(=QA 출력 언어)이 있으면 그 값, 없으면 질문·답변으로 판별
     생성 설정 lang을 원문 언어로 쓰지 않는다."""
     src = qa.get("source_language")
-    src_from = "metadata" if src in ("ko", "en") else "inferred"
-    if src_from == "inferred":
-        src = _detect_source(qa.get("context", ""))
+    src_from = "metadata"
+    if src not in ("ko", "en"):
+        r = detect_language([qa.get("context", "")])
+        if r["letters"] >= MIN_LETTERS or not doc_language:
+            src, src_from = r["language"], "inferred"
+        else:
+            src, src_from = doc_language, "document"
     lang = qa.get("qa_language") or qa_language
     qa_from = "generation" if lang in ("ko", "en") else "inferred"
     if qa_from == "inferred":
@@ -79,13 +88,14 @@ def run_v2_pipeline(
 
     judge = judge or QAJudge(evaluator_model)
     workers = max_workers or _workers(evaluator_model)
+    doc_language = document_source_language(qa_list)
     judged: Dict[int, Dict] = {}
     done = 0
     lock = Lock()
 
     def _one(i: int) -> Dict:
         qa = qa_list[i]
-        langs = resolve_languages(qa, qa_language)
+        langs = resolve_languages(qa, qa_language, doc_language)
         r = judge.evaluate(i, qa.get("q", ""), qa.get("a", ""), qa.get("context", ""),
                            langs["source_language"], langs["qa_language"])
         return {**r, "source_language_from": langs["source_language_from"],
