@@ -9,6 +9,7 @@ export function QADetailView({ qa, onBack }: { qa: QAPreviewItem; onBack: () => 
   const status = getQAStatus(qa);
   const cfg    = STATUS_CONFIG[status];
   const isV2   = qa.eval_version === 'v2';
+  const needsImprovement = isV2 && qa.pass === true && !!qa.primary_failure;
 
   // RAG Triad 평가
   const ragDimensions = [
@@ -58,15 +59,15 @@ export function QADetailView({ qa, onBack }: { qa: QAPreviewItem; onBack: () => 
         </div>
       </div>
 
-      {/* 실패 유형 callout — primary_failure 있을 때만 */}
+      {/* 실패 유형 callout — primary_failure 있을 때만. 통과했는데 진단이 있으면 '개선 필요'(판정과 진단 분리) */}
       {qa.primary_failure && (
-        <div className="rounded-xl border border-rose-200 dark:border-rose-500/20 overflow-hidden relative">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-rose-500/50" />
-          <div className="px-4 py-1.5 bg-rose-50/50 dark:bg-rose-950/30 border-b border-rose-100 dark:border-rose-500/10">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-rose-600/80 dark:text-rose-400">주요 실패 유형</p>
+        <div className={cn("rounded-xl border overflow-hidden relative", needsImprovement ? "border-amber-200 dark:border-amber-500/20" : "border-rose-200 dark:border-rose-500/20")}>
+          <div className={cn("absolute left-0 top-0 bottom-0 w-1", needsImprovement ? "bg-amber-400/60" : "bg-rose-500/50")} />
+          <div className={cn("px-4 py-1.5 border-b", needsImprovement ? "bg-amber-50/50 dark:bg-amber-950/30 border-amber-100 dark:border-amber-500/10" : "bg-rose-50/50 dark:bg-rose-950/30 border-rose-100 dark:border-rose-500/10")}>
+            <p className={cn("text-[10px] font-bold uppercase tracking-widest", needsImprovement ? "text-amber-700/80 dark:text-amber-400" : "text-rose-600/80 dark:text-rose-400")}>{needsImprovement ? "개선 필요 · 통과" : "주요 실패 유형"}</p>
           </div>
           <div className="p-4 text-xs space-y-2">
-            <p className="font-semibold text-rose-700 dark:text-rose-300">{FAILURE_CONFIG[qa.primary_failure]?.label ?? qa.primary_failure}</p>
+            <p className={cn("font-semibold", needsImprovement ? "text-amber-800 dark:text-amber-300" : "text-rose-700 dark:text-rose-300")}>{FAILURE_CONFIG[qa.primary_failure]?.label ?? qa.primary_failure}</p>
             {qa.failure_reason && <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{qa.failure_reason}</p>}
 
             {/* 개별 점수 breakdown — 미달 항목 강조 (v1만, v2는 아래 AI 품질 평가에 지표 4개가 있다) */}

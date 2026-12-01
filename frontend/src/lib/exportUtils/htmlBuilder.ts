@@ -525,9 +525,11 @@ function showQADetail(idx){
   };
   var failureCallout='';
   if(failKey){
-    var fcs=FAILURE_CALLOUT_STYLE[failKey]||{bg:'#f8fafc',bd:'#e2e8f0',tx:'#475569'};
+    // v2: 통과했는데 진단이 있으면 '개선 필요'로 표시 (판정과 진단 분리)
+    var needsImprovement=qa.eval_version==='v2'&&qa.pass===true;
+    var fcs=needsImprovement?{bg:'#fffbeb',bd:'#fde68a',tx:'#92400e'}:(FAILURE_CALLOUT_STYLE[failKey]||{bg:'#f8fafc',bd:'#e2e8f0',tx:'#475569'});
     failureCallout='<div class="failure-callout" style="background:'+fcs.bg+';border-color:'+fcs.bd+';color:'+fcs.tx+'">'
-      +'<p class="fc-label">주요 실패 유형</p>'
+      +'<p class="fc-label">'+(needsImprovement?'개선 필요 · 통과':'주요 실패 유형')+'</p>'
       +'<p class="fc-type">'+(FAILURE_KR_JS[failKey]||failKey)+'</p>'
       +(qa.failure_reason?'<p class="fc-reason">'+escHtml(qa.failure_reason)+'</p>':'')
       +'</div>';

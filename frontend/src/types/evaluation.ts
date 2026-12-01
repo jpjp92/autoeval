@@ -77,11 +77,12 @@ export interface V2JudgeSummary {
   weights: Record<V2Dimension, number>;
 }
 
-export const V2_DIMENSIONS: { key: V2Dimension; label: string; nameEn: string; threshold: number }[] = [
-  { key: 'groundedness',     label: '근거성',   nameEn: 'Groundedness',     threshold: 0.6 },
-  { key: 'correctness',      label: '정확성',   nameEn: 'Correctness',      threshold: 0.6 },
-  { key: 'completeness',     label: '완전성',   nameEn: 'Completeness',     threshold: 0.7 },
-  { key: 'question_quality', label: '질문 품질', nameEn: 'Question Quality', threshold: 0.5 },
+/** gate: 기준 미만이면 그 자체로 불통과(qa_judge 정책). false면 주의 기준 — 판정은 종합 점수(0.70)로만 반영된다. */
+export const V2_DIMENSIONS: { key: V2Dimension; label: string; nameEn: string; threshold: number; gate: boolean }[] = [
+  { key: 'groundedness',     label: '근거성',   nameEn: 'Groundedness',     threshold: 0.6, gate: true },
+  { key: 'correctness',      label: '정확성',   nameEn: 'Correctness',      threshold: 0.6, gate: true },
+  { key: 'completeness',     label: '완전성',   nameEn: 'Completeness',     threshold: 0.7, gate: false },
+  { key: 'question_quality', label: '질문 품질', nameEn: 'Question Quality', threshold: 0.5, gate: true },
 ];
 
 export const LANGUAGE_POLICY_LABEL: Record<string, string> = {
